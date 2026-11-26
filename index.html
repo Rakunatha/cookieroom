@@ -13,7 +13,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--page);color:var(--ink);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;touch-action:none;overscroll-behavior:none;font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;user-select:none;-webkit-user-select:none}
-.shell{width:min(100%,380px,calc((100dvh - 245px)/.9));min-width:270px;padding:0}
+.shell{width:min(100%,380px,calc((100dvh - 300px)/.9));min-width:270px;padding:0}
 .brand{display:none;font-size:9px;font-style:italic;color:#efe6ff;margin:0 0 10px 6px}
 .bezel{padding:0}
 .screen{container-type:inline-size;position:relative;width:100%;aspect-ratio:160/144;background:#ffd6e8;border:3px solid #1d1d26;overflow:hidden}
@@ -37,6 +37,21 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 @media (pointer:coarse){.hint{display:none}}
 @media (orientation:landscape) and (max-height:560px){.shell{width:auto;max-width:100%;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:24px}.brand,.bt{display:none}.bezel{width:calc((100dvh - 40px)/.9);max-width:62vw;padding:0}.ctl{display:contents}.dp{order:-1}.ab{order:2}}
+#auth{position:fixed;inset:0;z-index:20;background:var(--page);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;touch-action:auto;user-select:text;-webkit-user-select:text;font-family:system-ui,sans-serif;color:var(--ink)}
+#auth[hidden],#auth [hidden]{display:none}
+#af,#bw{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center}
+#af h1{font-family:"Press Start 2P",monospace;font-size:15px;line-height:1.5;margin:0}
+#af label{display:flex;flex-direction:column;gap:4px;font-size:14px;text-align:left}
+#af input{font:inherit;font-size:16px;padding:12px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:#222}
+#af .go,#bw button{font:inherit;font-size:16px;font-weight:600;padding:13px;border:0;border-radius:8px;background:var(--btn);color:#fff;cursor:pointer}
+#af .go:disabled{opacity:.6;cursor:wait}
+#af p{margin:0;font-size:14px}#err{color:#d6204f;min-height:1.2em}#ok{color:#1f8a4c}
+#af a,.ft a,.ft button{color:inherit}
+.stat,.ft{font:13px/1.5 system-ui,sans-serif;text-align:center;max-width:380px}.stat{min-height:1.5em;margin:0}
+.ft button{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+#pg{position:fixed;inset:0;z-index:30;background:var(--page);overflow:auto;padding:24px 18px;touch-action:auto;user-select:text;-webkit-user-select:text;font:16px/1.6 system-ui,sans-serif;color:var(--ink)}
+#pg[hidden]{display:none}#pg article{max-width:640px;margin:0 auto}#pg h1{font-size:24px}#pg a{color:inherit}#pg .big{font-size:64px;margin:0}
+#eb{position:fixed;left:8px;right:8px;bottom:8px;z-index:40;background:#d6204f;color:#fff;padding:10px 12px;border-radius:8px;font:14px system-ui,sans-serif;text-align:center}#eb[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -56,7 +71,21 @@ button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
     </div>
     <div class="ab"><button data-a="b" aria-label="B: twirl">B</button><button data-a="a" aria-label="A: action">A</button></div>
   </div>
+  <p class="stat" id="stat" aria-live="polite"></p>
+  <p class="ft"><span id="who"></span> <button id="lo" hidden>Log out</button> &middot; <a href="#privacy">Privacy</a> &middot; <a href="#terms">Terms</a></p>
 </main>
+<div id="pg" hidden><article><div id="pgc"></div><p><a href="#">&larr; Back to Cookie Room</a></p></article></div>
+<div id="eb" role="alert" hidden></div>
+<div id="auth" role="dialog" aria-modal="true" aria-labelledby="at">
+  <div id="bw"><h1 style="font-family:'Press Start 2P',monospace;font-size:15px;margin:0">COOKIE ROOM</h1><p id="bt2">Loading Cookie Room&hellip;</p><button id="retry" hidden>Try again</button></div>
+  <form id="af" novalidate hidden>
+    <h1 id="at"></h1><p id="as"></p>
+    <label id="le">Username<input id="em" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label id="lp">Password<input id="pw" type="password" minlength="8"></label>
+    <p id="err" role="alert"></p>    <button class="go" id="sub" type="submit"></button>
+    <p id="lk"></p>
+  </form>
+</div>
 
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
@@ -65,7 +94,7 @@ const P=(x,y,w,h,c)=>{g.fillStyle=C[c];g.fillRect(Math.round(x),Math.round(y),w,
 const S=[[128,24,20,18],[8,40,32,34],[76,24,12,12]];
 const I=[{n:'fridge',r:S[0]},{n:'bed',r:S[1]},{n:'plant',r:S[2]}];
 const pl={x:72,y:76,dir:'down',mv:false};
-let cone=0,topped=false,parts=[],msgT=0,t=0,twirl=0,eatT=0,last=0;
+let cone=0,topped=false,parts=[],msgT=0,t=0,twirl=0,eatT=0,last=0,sleep=false;
 const keys={};
 const $=id=>document.getElementById(id);
 let ac;
@@ -75,31 +104,33 @@ function say(s,ms=2800){const d=$('dlg');d.textContent=s;d.hidden=false;msgT=ms}
 function hit(x,y){const hx=x+4,hy=y+11;if(hx<2||hx+8>158||hy<30||hy+5>142)return true;return S.some(r=>hx<r[0]+r[2]&&hx+8>r[0]&&hy<r[1]+r[3]&&hy+5>r[1])}
 function gap(r){const hx=pl.x+4,hy=pl.y+11;return Math.hypot(Math.max(r[0]-(hx+8),0,hx-(r[0]+r[2])),Math.max(r[1]-(hy+5),0,hy-(r[1]+r[3])))}
 function near(){return I.filter(o=>gap(o.r)<=7).sort((a,b)=>gap(a.r)-gap(b.r))[0]}
+function wake(){sleep=false;pl.x=42;pl.y=58;pl.dir='down';say('Nalla urakkam! Ini cookie kazhikkaam.',2400);beep(660,.12)}
 function act(){
   if(twirl>0)return;
+  if(sleep){wake();return}
   const o=near();
   if(o){
     if(o.n=='fridge'){if(cone>0)say('Aadyam aa cone kazhikku, mole!');else{cone=3;topped=false;say('Cookies & cream cone kitti!');beep(660)}}
-    else if(o.n=='bed')say('Urakkam varunnilla, bhayankara aavesham!');
+    else if(o.n=='bed'){if(cone>0)say('Cone kazhichittu urangaam, mole!');else{sleep=true;keys.left=keys.right=keys.up=keys.down=false;say('Urangaan pokunnu... Zzz',2600);beep(300,.25)}}
     else say('Chedi paranju: enikku venda, nanni.');
   }else eat();
   hud();
 }
 function eat(){
   if(!cone){say('Vishakkunnu! Freezer onnu nokkaam.');return}
-  cone--;eatT=450;beep(440);
+  cone--;eatT=450;beep(440);window.onEat&&onEat();
   for(let i=0;i<5;i++)parts.push({x:pl.x+8,y:pl.y+8,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,l:1,h:0,c:i});
   const y=['Mmm! Kidilam cookies & cream!','Entha taste, poli!','Chocolate crunch, adipoli!'];
   if(cone)say(y[Math.floor(Math.random()*3)]);else{say('Theernnu poyi! Veendum freezer-il pokaamo?');topped=false}
 }
-function spin(){if(twirl>0)return;twirl=700;beep(760,.1);say('La la la, poli!',1200)}
-addEventListener('keydown',e=>{
+function spin(){if(twirl>0||sleep)return;twirl=700;beep(760,.1);say('La la la, poli!',1200)}
+addEventListener('keydown',e=>{if(document.querySelector('#auth:not([hidden]),#pg:not([hidden])'))return;
   const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];
   if(m){keys[m]=1;e.preventDefault()}
   if((e.key==='z'||e.key===' '||e.key==='Enter')&&!e.repeat){act();e.preventDefault()}
   if((e.key==='x'||e.key==='X')&&!e.repeat)spin();
 });
-addEventListener('keyup',e=>{const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(m)keys[m]=0});
+addEventListener('keyup',e=>{if(document.querySelector('#auth:not([hidden]),#pg:not([hidden])'))return;const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(m)keys[m]=0});
 const dp=document.querySelector('.dp');
 function pad(e){const r=dp.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,m=r.width*.12;keys.left=x<-m;keys.right=x>m;keys.up=y<-m;keys.down=y>m;if(Math.abs(x)>Math.abs(y)*1.6){keys.up=keys.down=false}else if(Math.abs(y)>Math.abs(x)*1.6){keys.left=keys.right=false}}
 dp.addEventListener('pointerdown',e=>{e.preventDefault();dp.setPointerCapture(e.pointerId);pad(e)});
@@ -133,6 +164,12 @@ function girl(){C=PG;
   if(eatT>0&&d!='up')P(x+(d=='left'?5:d=='right'?10:7),y+8,2,1,0);
   if(cone&&d!='up')cn(...cc);
 }
+function zz(x,y,s){g.fillStyle='#2d3a6b';g.fillRect(x,y,3*s,s);g.fillRect(x+s*2,y+s,s,s);g.fillRect(x+s,y+s*2,s,s);g.fillRect(x,y+s*3,3*s,s)}
+function sleepGirl(){C=PG;const x=8,y=40;
+  P(x+9,y+3,14,8,0);P(x+11,y+5,10,5,3);P(x+13,y+7,2,1,0);P(x+17,y+7,2,1,0);P(x+19,y+9,1,1,2);
+  g.fillStyle='#ffd23f';g.fillRect(x+21,y+2,4,3);g.fillStyle='#ff4d7e';g.fillRect(x+22,y+3,2,1);
+  P(x+9,y+11,14,4,1);P(x+11,y+12,10,1,3);
+  const k=(t/600|0)%3;zz(x+26,y-4-k*2,1+(k>0?1:0));if(k>0)zz(x+33,y-10-k*2,1)}
 function draw(){
   C=PFL;P(0,0,160,144,3);
   for(let j=0;j<7;j++)for(let i=0;i<10;i++)P(i*16+7,32+j*16+7,2,2,2);
@@ -149,7 +186,7 @@ function draw(){
      }],
    [74,()=>{C=PB;const x=8,y=40;P(x,y,32,34,0);P(x+1,y+1,30,32,3);P(x+3,y+3,26,8,2);P(x+4,y+4,24,6,3);P(x+1,y+14,30,19,1);P(x+3,y+16,26,15,2);for(let i=0;i<5;i++)P(x+6+i*5,y+20+(i%2)*6,2,2,1)}],
    [36,()=>{C=PP;const x=76,y=24;P(x+3,y+5,6,7,0);P(x+4,y+6,4,5,2);P(x+2,y,3,6,0);P(x+7,y,3,6,0);P(x+5,y-3,2,5,1);P(x+3,y+1,1,4,1);P(x+8,y+1,1,4,1)}],
-   [pl.y+16,girl]
+   [sleep?100:pl.y+16,sleep?sleepGirl:girl]
   ].sort((a,b)=>a[0]-b[0]);
   E.forEach(e=>e[1]());
   C=PX;parts.forEach(p=>{const q=Math.round(p.x),z=Math.round(p.y);if(p.h){P(q+1,z,1,1,0);P(q+3,z,1,1,0);P(q,z+1,5,1,0);P(q+1,z+2,3,1,0);P(q+2,z+3,1,1,0)}else{g.fillStyle=SP[p.c|0];g.fillRect(q,z,2,2)}});
@@ -159,6 +196,7 @@ function tick(ts){
   if(twirl>0){twirl-=dt;pl.dir=['down','left','up','right'][Math.floor(t/110)%4];if(Math.random()<.1)parts.push({x:pl.x+4+Math.random()*8,y:pl.y-2,vx:0,vy:-18,l:1,h:1});pl.mv=false}
   else{
     let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);
+    if(sleep){pl.mv=false;if(dx||dy)wake();dx=dy=0}
     pl.mv=!!(dx||dy);
     if(pl.mv){
       if(dx)pl.dir=dx<0?'left':'right';else pl.dir=dy<0?'up':'down';
@@ -177,6 +215,44 @@ function tick(ts){
 hud();
 say('Hai! Freezer-il cookies & cream undu. Avide A amarthu!',4800);
 requestAnimationFrame(tick);
+</script>
+<script>
+(()=>{const $=i=>document.getElementById(i),F=$('af'),A=$('auth');
+let mode='login',cookies=0,user=null;
+const M={login:{t:'Welcome back!',b:'Log in'}};const USER='itsdevu',SALT='yxnb27GpudGzdK54HAqEcA==',HASH='NISfs380ZDVb8+cXehOCDhQqNK/ucc+MTllG7OT0Hsg=';
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+async function hash(pw,salt){if(!(window.crypto&&crypto.subtle))throw new Error('This browser cannot protect passwords here. Use a newer browser or open the game over https.');
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:150000,hash:'SHA-256'},k,256))}
+// Error tracking: friendly message + a small log kept on this device (nothing is sent anywhere)
+function oops(m){const l=store.get('cr_errors')||[];l.push({t:new Date().toISOString(),m:String(m).slice(0,300)});store.set('cr_errors',l.slice(-20));console.error(m);
+ const b=$('eb');b.textContent='Something went wrong. Please refresh the page. Tap to dismiss.';b.hidden=false;b.onclick=()=>b.hidden=true}
+addEventListener('error',e=>oops(e.message));addEventListener('unhandledrejection',e=>oops(e.reason&&e.reason.message||e.reason));
+function setMode(m){mode=m;const c=M[m];$('at').textContent=c.t;$('as').textContent='';$('sub').textContent=c.b;$('pw').autocomplete=m==='login'?'current-password':'new-password';$('err').textContent='';
+ F.hidden=false;$('bw').hidden=true}
+function render(){$('stat').textContent=user&&cookies?'Cookies eaten: '+cookies:'';$('who').textContent=user||'';$('lo').hidden=!user}
+function setUser(e,n){user=e;cookies=n|0;A.hidden=true;render()}
+F.onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value,err=$('err');err.textContent='';
+ if(!em)return err.textContent='Please enter your username.';
+ if(!pw)return err.textContent='Please enter your password.';
+ const btn=$('sub');btn.disabled=true;btn.textContent='Please wait\u2026';
+ try{if(em!==USER||(await hash(pw,SALT))!==HASH)throw new Error('Wrong username or password.');
+  const U=store.get('cr_users')||{};store.set('cr_session',em);F.reset();setUser(em,(U[em]||{}).cookies)}
+ catch(x){err.textContent=x.message}
+ btn.disabled=false;btn.textContent=M[mode].b};
+$('lo').onclick=()=>{store.del('cr_session');user=null;cookies=0;render();F.reset();setMode('login');A.hidden=false};
+window.onEat=()=>{if(!user)return;cookies++;render();const U=store.get('cr_users')||{};U[user]={cookies};store.set('cr_users',U)};
+$('retry').onclick=()=>location.reload();
+const V={privacy:['Privacy Policy','<p><em>Last updated: November 27, 2026. Template text; please have it reviewed for your situation.</em></p><h2>What is stored</h2><p>When you log in, your username and your cookie count are saved in this browser&rsquo;s local storage, on this device only. Nothing is sent to us or to any server, and there is no analytics or ad tracking.</p><h2>Third parties</h2><p>The game&rsquo;s pixel font loads from Google Fonts, so Google receives your IP address when the page loads.</p><h2>Your choices</h2><p>Log out any time. Clearing your browser&rsquo;s site data deletes your account and progress. Because accounts live only in your browser, they do not sync between devices and cannot be recovered if cleared.</p><h2>Error log</h2><p>If something breaks, a short error note is kept in local storage on your device to help debugging. It is never uploaded.</p>'],
+ terms:['Terms of Service','<p><em>Last updated: November 27, 2026. Template text; please have it reviewed.</em></p><h2>Using Cookie Room</h2><p>Cookie Room is a free game provided as is, without warranties. Accounts are stored only in your browser, so you are responsible for your device and password, and progress can be lost if browser data is cleared.</p><h2>Acceptable use</h2><p>Do not copy the game in a way that misleads others or use it unlawfully.</p><h2>Changes and liability</h2><p>The game may change or be removed at any time. To the extent the law allows, we are not liable for losses arising from its use, including lost progress.</p><p>See also the <a href="#privacy">Privacy Policy</a>.</p>']};
+function route(){const h=location.hash.slice(1),pg=$('pg');if(!h){pg.hidden=true;return}
+ const v=V[h]||['Page not found','<p class="big">&#127850;</p><p>This cookie crumbled. We could not find that page.</p>'];$('pgc').innerHTML='<h1>'+v[0]+'</h1>'+v[1];pg.hidden=false;pg.scrollTop=0}
+addEventListener('hashchange',route);route();
+try{localStorage.setItem('cr_t','1');localStorage.removeItem('cr_t')}catch(e){$('bt2').textContent='Your browser is blocking storage, so accounts cannot work. Turn off private mode or allow site data, then try again.';$('retry').hidden=false;return}
+const s=store.get('cr_session');
+if(s===USER)setUser(s,((store.get('cr_users')||{})[s]||{}).cookies);else setMode('login');
+})();
 </script>
 </body>
 </html>
