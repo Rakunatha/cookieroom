@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cookie Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--page:#ffe3f1;--ink:#4a2a6b;--shell:#7b5fd1;--shell-edge:#5a43a8;--bezel:#3a3a4f;--btn:#ff4d9a;--pad:#2b2540;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#17171d;--ink:#cfcdc4}}
+:root[data-theme="dark"]{--page:#17171d;--ink:#cfcdc4}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--page);color:var(--ink);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;touch-action:none;overscroll-behavior:none;font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;user-select:none;-webkit-user-select:none}
+.shell{width:min(100%,380px,calc((100dvh - 215px)/.9));min-width:270px;padding:0}
+.brand{display:none;font-size:9px;font-style:italic;color:#efe6ff;margin:0 0 10px 6px}
+.bezel{padding:0}
+.screen{container-type:inline-size;position:relative;width:100%;aspect-ratio:160/144;background:#ffd6e8;border:3px solid #1d1d26;overflow:hidden}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.hud{position:absolute;left:0;right:0;top:0;padding:1.6cqw 2.4cqw;font-size:4.2cqw;color:#2d3a6b;display:flex;justify-content:space-between;pointer-events:none}
+.dlg{position:absolute;left:2cqw;right:2cqw;bottom:2cqw;background:#fff8c9;border:.9cqw solid #2d3a6b;padding:2.4cqw 3cqw;font-size:4.2cqw;line-height:1.6;color:#2d3a6b;pointer-events:none}
+.dlg[hidden]{display:none}
+.bt{display:none;font-size:9px;letter-spacing:1px;color:#ffd6f5;text-align:center;margin:12px 0 0}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding:0 6px}
+.dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);touch-action:none}
+.dp button{background:var(--pad);border:0;color:#6b6b78;font:inherit;font-size:12px;padding:0;touch-action:none}
+.dp button:active,.dp button.on{background:#000}
+.dp .u{grid-area:1/2;border-radius:6px 6px 0 0}.dp .l{grid-area:2/1;border-radius:6px 0 0 6px}
+.dp .r{grid-area:2/3;border-radius:0 6px 6px 0}.dp .d{grid-area:3/2;border-radius:0 0 6px 6px}
+.dp i{grid-area:2/2;background:var(--pad)}
+.ab{display:flex;gap:16px;transform:rotate(-22deg)}
+.ab button{width:66px;height:66px;border-radius:50%;border:0;background:var(--btn);color:#e9c9d8;font:inherit;font-size:13px;box-shadow:0 4px 0 #5e1636;touch-action:none}
+.ab button:active{transform:translateY(3px);box-shadow:0 1px 0 #5e1636}
+.ab button:last-child{margin-top:18px}
+.hint{font-size:8px;line-height:1.9;text-align:center;max-width:380px;opacity:.8}
+button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
+@media (pointer:coarse){.hint{display:none}}
+@media (orientation:landscape) and (max-height:560px){.shell{width:auto;max-width:100%;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:24px}.brand,.bt{display:none}.bezel{width:calc((100dvh - 40px)/.9);max-width:62vw;padding:0}.ctl{display:contents}.dp{order:-1}.ab{order:2}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <p class="brand">POCKET PLAY</p>
+  <div class="bezel">
+    <div class="screen">
+      <canvas id="c" width="160" height="144"></canvas>
+      
+      <div class="dlg" id="dlg" hidden></div>
+    </div>
+    <p class="bt">COOKIE ROOM</p>
+  </div>
+  <div class="ctl">
+    <div class="dp">
+      <button class="u" data-k="up" aria-label="Up">▲</button><button class="l" data-k="left" aria-label="Left">◀</button><i></i><button class="r" data-k="right" aria-label="Right">▶</button><button class="d" data-k="down" aria-label="Down">▼</button>
+    </div>
+    <div class="ab"><button data-a="b" aria-label="B: twirl">B</button><button data-a="a" aria-label="A: action">A</button></div>
+  </div>
+</main>
+
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+let C;const PG=['#4a2a2a','#0b7f8f','#ffb3c7','#ffdcb8'],PN=['#4a2a2a','#d9923b','#f2c14e','#fff6e6'],PFL=['#2d3a6b','#ffd6e8','#f7b3d0','#ffe9f2'],PW=['#2d3a6b','#5bb0e0','#8fd3f4','#fff8c9'],PR=['#7a2d8a','#b04ad0','#ffd166','#ffe9f5'],PF=['#2d3a6b','#77aacc','#ff7aa8','#d4f4ff'],PB=['#2d3a6b','#e0457b','#ff9ec0','#fff4f8'],PP=['#7a4a2a','#2f9e44','#6fd36f','#ffffff'],PTB=['#6b3f2a','#c97b3a','#e8b26a','#fff3d6'],PX=['#ff4d7e','#6b3f2a','#c97b3a','#ffffff'],SP=['#ff4d7e','#ffd23f','#3ec6ff','#7be36b'];
+const P=(x,y,w,h,c)=>{g.fillStyle=C[c];g.fillRect(Math.round(x),Math.round(y),w,h)};
+const S=[[128,24,20,18],[8,40,32,34],[104,98,36,18],[76,24,12,12]];
+const I=[{n:'fridge',r:S[0]},{n:'bed',r:S[1]},{n:'table',r:S[2]},{n:'plant',r:S[3]}];
+const pl={x:72,y:76,dir:'down',mv:false};
+let cone=0,topped=false,xp=0,parts=[],msgT=0,t=0,twirl=0,eatT=0,last=0;
+const keys={};
+const $=id=>document.getElementById(id);
+const lvl=()=>1+Math.floor(xp/5);
+let ac;
+function beep(f,d=.08){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=f;v.gain.value=.04;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function hud(){}
+function say(s,ms=2800){const d=$('dlg');d.textContent=s;d.hidden=false;msgT=ms}
+function gain(n){const o=lvl();xp+=n;if(lvl()>o){say('LEVEL UP! You are LV'+lvl()+(lvl()==5?'. Cookie Queen!':'!'),3400);beep(880,.2);for(let i=0;i<8;i++)parts.push({x:pl.x+8,y:pl.y,vx:(Math.random()-.5)*50,vy:-30-Math.random()*20,l:1,h:1})}hud()}
+function hit(x,y){const hx=x+4,hy=y+11;if(hx<2||hx+8>158||hy<30||hy+5>142)return true;return S.some(r=>hx<r[0]+r[2]&&hx+8>r[0]&&hy<r[1]+r[3]&&hy+5>r[1])}
+function gap(r){const hx=pl.x+4,hy=pl.y+11;return Math.hypot(Math.max(r[0]-(hx+8),0,hx-(r[0]+r[2])),Math.max(r[1]-(hy+5),0,hy-(r[1]+r[3])))}
+function near(){return I.filter(o=>gap(o.r)<=7).sort((a,b)=>gap(a.r)-gap(b.r))[0]}
+function act(){
+  if(twirl>0)return;
+  const o=near();
+  if(o){
+    if(o.n=='fridge'){if(cone>0)say('Finish your cone first!');else{cone=3;topped=false;say('Got a cookies & cream cone!');beep(660)}}
+    else if(o.n=='table'){if(cone>0&&!topped){topped=true;say('Cookie crumbles on top! Double yum!');beep(520)}else if(cone>0)say('It already has plenty of cookies!');else{say('Crunch! A cookie. +1 XP');eatT=400;beep(300);gain(1)}}
+    else if(o.n=='bed')say('Too excited to nap!');
+    else say('The plant says no thanks.');
+  }else eat();
+  hud();
+}
+function eat(){
+  if(!cone){say('Hungry! Try the freezer by the wall.');return}
+  cone--;eatT=450;beep(440);
+  const n=topped?2:1;
+  for(let i=0;i<5;i++)parts.push({x:pl.x+8,y:pl.y+8,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,l:1,h:0,c:i});
+  const y=['Mmm! Cookies & cream!','So creamy!','Chocolatey crunch!'];
+  if(cone)say(y[Math.floor(Math.random()*3)]);else{say('All gone! Back to the freezer?');topped=false}
+  gain(n);
+}
+function spin(){if(twirl>0)return;twirl=700;beep(760,.1);say('La la la!',1200)}
+addEventListener('keydown',e=>{
+  const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];
+  if(m){keys[m]=1;e.preventDefault()}
+  if((e.key==='z'||e.key===' '||e.key==='Enter')&&!e.repeat){act();e.preventDefault()}
+  if((e.key==='x'||e.key==='X')&&!e.repeat)spin();
+});
+addEventListener('keyup',e=>{const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(m)keys[m]=0});
+const dp=document.querySelector('.dp');
+function pad(e){const r=dp.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,m=r.width*.12;keys.left=x<-m;keys.right=x>m;keys.up=y<-m;keys.down=y>m;if(Math.abs(x)>Math.abs(y)*1.6){keys.up=keys.down=false}else if(Math.abs(y)>Math.abs(x)*1.6){keys.left=keys.right=false}}
+dp.addEventListener('pointerdown',e=>{e.preventDefault();dp.setPointerCapture(e.pointerId);pad(e)});
+dp.addEventListener('pointermove',e=>{if(dp.hasPointerCapture(e.pointerId))pad(e)});
+['pointerup','pointercancel'].forEach(v=>dp.addEventListener(v,()=>{keys.left=keys.right=keys.up=keys.down=false}));
+dp.addEventListener('contextmenu',e=>e.preventDefault());
+document.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();b.dataset.a=='a'?act():spin()}));
+
+function cn(cx,cy){
+  const o=C;C=PN;const s=cone==3?5:cone==2?4:3;
+  P(cx+1,cy+5,3,2,1);P(cx+2,cy+7,1,2,1);
+  P(cx,cy+5-s,5,s,0);P(cx+1,cy+6-s,3,Math.max(s-2,1),3);
+  if(s>3){P(cx+1,cy+6-s,1,1,0);P(cx+3,cy+7-s,1,1,0)}else P(cx+2,cy+5-s+1,1,1,0);
+  if(topped){P(cx+1,cy+3-s,3,2,1);P(cx+2,cy+3-s,1,1,0)}C=o;
+}
+function girl(){C=PG;
+  const x=Math.round(pl.x),y=Math.round(pl.y),d=pl.dir;
+  const w=pl.mv?Math.floor(t/120)%2:-1,l=w==1?1:0,r=w==0?1:0;
+  const cc={down:[x+11,y+8],up:[x+11,y+6],left:[x-2,y+6],right:[x+13,y+6]}[d];
+  P(x+3,y+14,10,2,2);
+  if(cone&&d=='up')cn(...cc);
+  P(x+4,y+14-l,3,2,0);P(x+9,y+14-r,3,2,0);
+  P(x+3,y+9,10,5,0);P(x+4,y+10,8,3,1);P(x+7,y+10,2,1,3);
+  P(x+3,y,10,10,0);
+  if(d=='down'){P(x+4,y+3,8,6,3);P(x+6,y+5,1,2,0);P(x+9,y+5,1,2,0);P(x+5,y+7,1,1,2);P(x+10,y+7,1,1,2)}
+  if(d=='left'){P(x+4,y+3,5,6,3);P(x+5,y+5,1,2,0)}
+  if(d=='right'){P(x+7,y+3,5,6,3);P(x+10,y+5,1,2,0)}
+  if(d!='right')P(x+13,y+3,2,5,0);
+  if(d!='left')P(x+1,y+3,2,5,0);
+  g.fillStyle='#ffd23f';g.fillRect(x+10,y-1,4,3);g.fillStyle='#ff4d7e';g.fillRect(x+11,y,2,1);
+  if(eatT>0&&d!='up')P(x+(d=='left'?5:d=='right'?10:7),y+8,2,1,0);
+  if(cone&&d!='up')cn(...cc);
+}
+function draw(){
+  C=PFL;P(0,0,160,144,3);
+  for(let j=0;j<7;j++)for(let i=0;i<10;i++)P(i*16+7,32+j*16+7,2,2,2);
+  C=PW;P(0,0,160,30,2);
+  for(let y=4;y<30;y+=8)for(let x=0;x<160;x+=8)P(x+((y>>3)%2?0:4),y,1,1,1);
+  P(0,30,160,2,0);
+  P(22,5,28,18,0);P(24,7,24,14,3);P(35,7,2,14,0);P(24,13,24,2,0);
+  P(40+((t/500|0)%2),9,2,2,2);
+  P(60,6,16,12,0);P(62,8,12,8,3);P(65,10,6,1,1);P(65,13,4,1,1);
+  C=PR;P(44,76,72,40,1);P(46,78,68,36,3);P(50,82,60,28,2);P(52,84,56,24,3);
+  for(let i=0;i<7;i++)P(56+i*8,94,2,2,1);
+  const E=[
+   [42,()=>{C=PF;const x=128,y=8;P(x,y,20,34,0);P(x+1,y+1,18,32,3);P(x+1,y+13,18,1,0);P(x+14,y+5,1,5,0);P(x+14,y+17,1,10,0);P(x+4,y+4,6,6,2);P(x+5,y+5,2,2,0);P(x+8,y+7,1,1,0);P(x+4,y+30,12,1,2);
+     }],
+   [74,()=>{C=PB;const x=8,y=40;P(x,y,32,34,0);P(x+1,y+1,30,32,3);P(x+3,y+3,26,8,2);P(x+4,y+4,24,6,3);P(x+1,y+14,30,19,1);P(x+3,y+16,26,15,2);for(let i=0;i<5;i++)P(x+6+i*5,y+20+(i%2)*6,2,2,1)}],
+   [36,()=>{C=PP;const x=76,y=24;P(x+3,y+5,6,7,0);P(x+4,y+6,4,5,2);P(x+2,y,3,6,0);P(x+7,y,3,6,0);P(x+5,y-3,2,5,1);P(x+3,y+1,1,4,1);P(x+8,y+1,1,4,1)}],
+   [116,()=>{C=PTB;const x=104,y=98;P(x,y,36,8,0);P(x+1,y+1,34,6,2);P(x+2,y+8,3,10,0);P(x+31,y+8,3,10,0);P(x+22,y-8,10,9,0);P(x+23,y-7,8,7,3);P(x+22,y-9,10,2,0);P(x+25,y-5,2,2,1);P(x+28,y-3,2,2,1);P(x+6,y+2,8,3,3);P(x+8,y+3,1,1,0)}],
+   [pl.y+16,girl]
+  ].sort((a,b)=>a[0]-b[0]);
+  E.forEach(e=>e[1]());
+  C=PX;parts.forEach(p=>{const q=Math.round(p.x),z=Math.round(p.y);if(p.h){P(q+1,z,1,1,0);P(q+3,z,1,1,0);P(q,z+1,5,1,0);P(q+1,z+2,3,1,0);P(q+2,z+3,1,1,0)}else{g.fillStyle=SP[p.c|0];g.fillRect(q,z,2,2)}});
+}
+function tick(ts){
+  const dt=Math.min(ts-last,50);last=ts;t=ts;
+  if(twirl>0){twirl-=dt;pl.dir=['down','left','up','right'][Math.floor(t/110)%4];if(Math.random()<.1)parts.push({x:pl.x+4+Math.random()*8,y:pl.y-2,vx:0,vy:-18,l:1,h:1});pl.mv=false}
+  else{
+    let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);
+    pl.mv=!!(dx||dy);
+    if(pl.mv){
+      if(dx)pl.dir=dx<0?'left':'right';else pl.dir=dy<0?'up':'down';
+      const k=dt/1000*52*(dx&&dy?.72:1);
+      if(!hit(pl.x+dx*k,pl.y))pl.x+=dx*k;
+      if(!hit(pl.x,pl.y+dy*k))pl.y+=dy*k;
+    }
+  }
+  if(eatT>0)eatT-=dt;
+  if(msgT>0){msgT-=dt;if(msgT<=0)$('dlg').hidden=true}
+  parts.forEach(p=>{p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.vy+=60*dt/1000;p.l-=dt/700});
+  parts=parts.filter(p=>p.l>0);
+  draw();
+  requestAnimationFrame(tick);
+}
+hud();
+say('Hi! There is cookies & cream in the freezer. Press A there!',4800);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
