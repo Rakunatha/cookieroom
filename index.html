@@ -13,7 +13,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--page);color:var(--ink);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;touch-action:none;overscroll-behavior:none;font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;user-select:none;-webkit-user-select:none}
-.shell{width:min(100%,380px,calc((100dvh - 215px)/.9));min-width:270px;padding:0}
+.shell{width:min(100%,380px,calc((100dvh - 245px)/.9));min-width:270px;padding:0}
 .brand{display:none;font-size:9px;font-style:italic;color:#efe6ff;margin:0 0 10px 6px}
 .bezel{padding:0}
 .screen{container-type:inline-size;position:relative;width:100%;aspect-ratio:160/144;background:#ffd6e8;border:3px solid #1d1d26;overflow:hidden}
@@ -21,7 +21,7 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .hud{position:absolute;left:0;right:0;top:0;padding:1.6cqw 2.4cqw;font-size:4.2cqw;color:#2d3a6b;display:flex;justify-content:space-between;pointer-events:none}
 .dlg{position:absolute;left:2cqw;right:2cqw;bottom:2cqw;background:#fff8c9;border:.9cqw solid #2d3a6b;padding:2.4cqw 3cqw;font-size:4.2cqw;line-height:1.6;color:#2d3a6b;pointer-events:none}
 .dlg[hidden]{display:none}
-.bt{display:none;font-size:9px;letter-spacing:1px;color:#ffd6f5;text-align:center;margin:12px 0 0}
+.bt{display:block;font-size:12px;letter-spacing:2px;color:var(--ink);text-align:center;margin:0 0 10px}
 .ctl{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding:0 6px}
 .dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);touch-action:none}
 .dp button{background:var(--pad);border:0;color:#6b6b78;font:inherit;font-size:12px;padding:0;touch-action:none}
@@ -43,12 +43,12 @@ button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 <main class="shell">
   <p class="brand">POCKET PLAY</p>
   <div class="bezel">
+    <p class="bt">COOKIE ROOM</p>
     <div class="screen">
       <canvas id="c" width="160" height="144"></canvas>
       
       <div class="dlg" id="dlg" hidden></div>
     </div>
-    <p class="bt">COOKIE ROOM</p>
   </div>
   <div class="ctl">
     <div class="dp">
@@ -62,18 +62,16 @@ button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 let C;const PG=['#4a2a2a','#0b7f8f','#ffb3c7','#ffdcb8'],PN=['#4a2a2a','#d9923b','#f2c14e','#fff6e6'],PFL=['#2d3a6b','#ffd6e8','#f7b3d0','#ffe9f2'],PW=['#2d3a6b','#5bb0e0','#8fd3f4','#fff8c9'],PR=['#7a2d8a','#b04ad0','#ffd166','#ffe9f5'],PF=['#2d3a6b','#77aacc','#ff7aa8','#d4f4ff'],PB=['#2d3a6b','#e0457b','#ff9ec0','#fff4f8'],PP=['#7a4a2a','#2f9e44','#6fd36f','#ffffff'],PTB=['#6b3f2a','#c97b3a','#e8b26a','#fff3d6'],PX=['#ff4d7e','#6b3f2a','#c97b3a','#ffffff'],SP=['#ff4d7e','#ffd23f','#3ec6ff','#7be36b'];
 const P=(x,y,w,h,c)=>{g.fillStyle=C[c];g.fillRect(Math.round(x),Math.round(y),w,h)};
-const S=[[128,24,20,18],[8,40,32,34],[104,98,36,18],[76,24,12,12]];
-const I=[{n:'fridge',r:S[0]},{n:'bed',r:S[1]},{n:'table',r:S[2]},{n:'plant',r:S[3]}];
+const S=[[128,24,20,18],[8,40,32,34],[76,24,12,12]];
+const I=[{n:'fridge',r:S[0]},{n:'bed',r:S[1]},{n:'plant',r:S[2]}];
 const pl={x:72,y:76,dir:'down',mv:false};
-let cone=0,topped=false,xp=0,parts=[],msgT=0,t=0,twirl=0,eatT=0,last=0;
+let cone=0,topped=false,parts=[],msgT=0,t=0,twirl=0,eatT=0,last=0;
 const keys={};
 const $=id=>document.getElementById(id);
-const lvl=()=>1+Math.floor(xp/5);
 let ac;
 function beep(f,d=.08){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=f;v.gain.value=.04;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function hud(){}
 function say(s,ms=2800){const d=$('dlg');d.textContent=s;d.hidden=false;msgT=ms}
-function gain(n){const o=lvl();xp+=n;if(lvl()>o){say('LEVEL UP! You are LV'+lvl()+(lvl()==5?'. Cookie Queen!':'!'),3400);beep(880,.2);for(let i=0;i<8;i++)parts.push({x:pl.x+8,y:pl.y,vx:(Math.random()-.5)*50,vy:-30-Math.random()*20,l:1,h:1})}hud()}
 function hit(x,y){const hx=x+4,hy=y+11;if(hx<2||hx+8>158||hy<30||hy+5>142)return true;return S.some(r=>hx<r[0]+r[2]&&hx+8>r[0]&&hy<r[1]+r[3]&&hy+5>r[1])}
 function gap(r){const hx=pl.x+4,hy=pl.y+11;return Math.hypot(Math.max(r[0]-(hx+8),0,hx-(r[0]+r[2])),Math.max(r[1]-(hy+5),0,hy-(r[1]+r[3])))}
 function near(){return I.filter(o=>gap(o.r)<=7).sort((a,b)=>gap(a.r)-gap(b.r))[0]}
@@ -81,23 +79,20 @@ function act(){
   if(twirl>0)return;
   const o=near();
   if(o){
-    if(o.n=='fridge'){if(cone>0)say('Finish your cone first!');else{cone=3;topped=false;say('Got a cookies & cream cone!');beep(660)}}
-    else if(o.n=='table'){if(cone>0&&!topped){topped=true;say('Cookie crumbles on top! Double yum!');beep(520)}else if(cone>0)say('It already has plenty of cookies!');else{say('Crunch! A cookie. +1 XP');eatT=400;beep(300);gain(1)}}
-    else if(o.n=='bed')say('Too excited to nap!');
-    else say('The plant says no thanks.');
+    if(o.n=='fridge'){if(cone>0)say('Aadyam aa cone kazhikku, mole!');else{cone=3;topped=false;say('Cookies & cream cone kitti!');beep(660)}}
+    else if(o.n=='bed')say('Urakkam varunnilla, bhayankara aavesham!');
+    else say('Chedi paranju: enikku venda, nanni.');
   }else eat();
   hud();
 }
 function eat(){
-  if(!cone){say('Hungry! Try the freezer by the wall.');return}
+  if(!cone){say('Vishakkunnu! Freezer onnu nokkaam.');return}
   cone--;eatT=450;beep(440);
-  const n=topped?2:1;
   for(let i=0;i<5;i++)parts.push({x:pl.x+8,y:pl.y+8,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,l:1,h:0,c:i});
-  const y=['Mmm! Cookies & cream!','So creamy!','Chocolatey crunch!'];
-  if(cone)say(y[Math.floor(Math.random()*3)]);else{say('All gone! Back to the freezer?');topped=false}
-  gain(n);
+  const y=['Mmm! Kidilam cookies & cream!','Entha taste, poli!','Chocolate crunch, adipoli!'];
+  if(cone)say(y[Math.floor(Math.random()*3)]);else{say('Theernnu poyi! Veendum freezer-il pokaamo?');topped=false}
 }
-function spin(){if(twirl>0)return;twirl=700;beep(760,.1);say('La la la!',1200)}
+function spin(){if(twirl>0)return;twirl=700;beep(760,.1);say('La la la, poli!',1200)}
 addEventListener('keydown',e=>{
   const m={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];
   if(m){keys[m]=1;e.preventDefault()}
@@ -154,7 +149,6 @@ function draw(){
      }],
    [74,()=>{C=PB;const x=8,y=40;P(x,y,32,34,0);P(x+1,y+1,30,32,3);P(x+3,y+3,26,8,2);P(x+4,y+4,24,6,3);P(x+1,y+14,30,19,1);P(x+3,y+16,26,15,2);for(let i=0;i<5;i++)P(x+6+i*5,y+20+(i%2)*6,2,2,1)}],
    [36,()=>{C=PP;const x=76,y=24;P(x+3,y+5,6,7,0);P(x+4,y+6,4,5,2);P(x+2,y,3,6,0);P(x+7,y,3,6,0);P(x+5,y-3,2,5,1);P(x+3,y+1,1,4,1);P(x+8,y+1,1,4,1)}],
-   [116,()=>{C=PTB;const x=104,y=98;P(x,y,36,8,0);P(x+1,y+1,34,6,2);P(x+2,y+8,3,10,0);P(x+31,y+8,3,10,0);P(x+22,y-8,10,9,0);P(x+23,y-7,8,7,3);P(x+22,y-9,10,2,0);P(x+25,y-5,2,2,1);P(x+28,y-3,2,2,1);P(x+6,y+2,8,3,3);P(x+8,y+3,1,1,0)}],
    [pl.y+16,girl]
   ].sort((a,b)=>a[0]-b[0]);
   E.forEach(e=>e[1]());
@@ -181,7 +175,7 @@ function tick(ts){
   requestAnimationFrame(tick);
 }
 hud();
-say('Hi! There is cookies & cream in the freezer. Press A there!',4800);
+say('Hai! Freezer-il cookies & cream undu. Avide A amarthu!',4800);
 requestAnimationFrame(tick);
 </script>
 </body>
