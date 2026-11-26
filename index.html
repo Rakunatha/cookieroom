@@ -47,7 +47,7 @@ button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
 #af .go:disabled{opacity:.6;cursor:wait}
 #af p{margin:0;font-size:14px}#err{color:#d6204f;min-height:1.2em}#ok{color:#1f8a4c}
 #af a,.ft a,.ft button{color:inherit}
-.stat,.ft{font:13px/1.5 system-ui,sans-serif;text-align:center;max-width:380px}.stat{min-height:1.5em;margin:0}
+.ft{font:13px/1.5 system-ui,sans-serif;text-align:center;max-width:380px}
 .ft button{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
 #pg{position:fixed;inset:0;z-index:30;background:var(--page);overflow:auto;padding:24px 18px;touch-action:auto;user-select:text;-webkit-user-select:text;font:16px/1.6 system-ui,sans-serif;color:var(--ink)}
 #pg[hidden]{display:none}#pg article{max-width:640px;margin:0 auto}#pg h1{font-size:24px}#pg a{color:inherit}#pg .big{font-size:64px;margin:0}
@@ -71,7 +71,6 @@ button:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
     </div>
     <div class="ab"><button data-a="b" aria-label="B: twirl">B</button><button data-a="a" aria-label="A: action">A</button></div>
   </div>
-  <p class="stat" id="stat" aria-live="polite"></p>
   <p class="ft"><span id="who"></span> <button id="lo" hidden>Log out</button> &middot; <a href="#privacy">Privacy</a> &middot; <a href="#terms">Terms</a></p>
 </main>
 <div id="pg" hidden><article><div id="pgc"></div><p><a href="#">&larr; Back to Cookie Room</a></p></article></div>
@@ -118,7 +117,7 @@ function act(){
 }
 function eat(){
   if(!cone){say('Vishakkunnu! Freezer onnu nokkaam.');return}
-  cone--;eatT=450;beep(440);window.onEat&&onEat();
+  cone--;eatT=450;beep(440);
   for(let i=0;i<5;i++)parts.push({x:pl.x+8,y:pl.y+8,vx:(Math.random()-.5)*40,vy:-10-Math.random()*20,l:1,h:0,c:i});
   const y=['Mmm! Kidilam cookies & cream!','Entha taste, poli!','Chocolate crunch, adipoli!'];
   if(cone)say(y[Math.floor(Math.random()*3)]);else{say('Theernnu poyi! Veendum freezer-il pokaamo?');topped=false}
@@ -218,7 +217,7 @@ requestAnimationFrame(tick);
 </script>
 <script>
 (()=>{const $=i=>document.getElementById(i),F=$('af'),A=$('auth');
-let mode='login',cookies=0,user=null;
+let mode='login',user=null;
 const M={login:{t:'Welcome back!',b:'Log in'}};const USER='itsdevu',SALT='yxnb27GpudGzdK54HAqEcA==',HASH='NISfs380ZDVb8+cXehOCDhQqNK/ucc+MTllG7OT0Hsg=';
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
@@ -231,27 +230,26 @@ function oops(m){const l=store.get('cr_errors')||[];l.push({t:new Date().toISOSt
 addEventListener('error',e=>oops(e.message));addEventListener('unhandledrejection',e=>oops(e.reason&&e.reason.message||e.reason));
 function setMode(m){mode=m;const c=M[m];$('at').textContent=c.t;$('as').textContent='';$('sub').textContent=c.b;$('pw').autocomplete=m==='login'?'current-password':'new-password';$('err').textContent='';
  F.hidden=false;$('bw').hidden=true}
-function render(){$('stat').textContent=user&&cookies?'Cookies eaten: '+cookies:'';$('who').textContent=user||'';$('lo').hidden=!user}
-function setUser(e,n){user=e;cookies=n|0;A.hidden=true;render()}
+function render(){$('who').textContent=user||'';$('lo').hidden=!user}
+function setUser(e){user=e;A.hidden=true;render()}
 F.onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase(),pw=$('pw').value,err=$('err');err.textContent='';
  if(!em)return err.textContent='Please enter your username.';
  if(!pw)return err.textContent='Please enter your password.';
  const btn=$('sub');btn.disabled=true;btn.textContent='Please wait\u2026';
  try{if(em!==USER||(await hash(pw,SALT))!==HASH)throw new Error('Wrong username or password.');
-  const U=store.get('cr_users')||{};store.set('cr_session',em);F.reset();setUser(em,(U[em]||{}).cookies)}
+  store.set('cr_session',em);F.reset();setUser(em)}
  catch(x){err.textContent=x.message}
  btn.disabled=false;btn.textContent=M[mode].b};
-$('lo').onclick=()=>{store.del('cr_session');user=null;cookies=0;render();F.reset();setMode('login');A.hidden=false};
-window.onEat=()=>{if(!user)return;cookies++;render();const U=store.get('cr_users')||{};U[user]={cookies};store.set('cr_users',U)};
+$('lo').onclick=()=>{store.del('cr_session');user=null;render();F.reset();setMode('login');A.hidden=false};
 $('retry').onclick=()=>location.reload();
-const V={privacy:['Privacy Policy','<p><em>Last updated: November 27, 2026. Template text; please have it reviewed for your situation.</em></p><h2>What is stored</h2><p>When you log in, your username and your cookie count are saved in this browser&rsquo;s local storage, on this device only. Nothing is sent to us or to any server, and there is no analytics or ad tracking.</p><h2>Third parties</h2><p>The game&rsquo;s pixel font loads from Google Fonts, so Google receives your IP address when the page loads.</p><h2>Your choices</h2><p>Log out any time. Clearing your browser&rsquo;s site data deletes your account and progress. Because accounts live only in your browser, they do not sync between devices and cannot be recovered if cleared.</p><h2>Error log</h2><p>If something breaks, a short error note is kept in local storage on your device to help debugging. It is never uploaded.</p>'],
+const V={privacy:['Privacy Policy','<p><em>Last updated: November 27, 2026. Template text; please have it reviewed for your situation.</em></p><h2>What is stored</h2><p>When you log in, your username is saved in this browser&rsquo;s local storage, on this device only. Nothing is sent to us or to any server, and there is no analytics or ad tracking.</p><h2>Third parties</h2><p>The game&rsquo;s pixel font loads from Google Fonts, so Google receives your IP address when the page loads.</p><h2>Your choices</h2><p>Log out any time. Clearing your browser&rsquo;s site data deletes your account and progress. Because accounts live only in your browser, they do not sync between devices and cannot be recovered if cleared.</p><h2>Error log</h2><p>If something breaks, a short error note is kept in local storage on your device to help debugging. It is never uploaded.</p>'],
  terms:['Terms of Service','<p><em>Last updated: November 27, 2026. Template text; please have it reviewed.</em></p><h2>Using Cookie Room</h2><p>Cookie Room is a free game provided as is, without warranties. Accounts are stored only in your browser, so you are responsible for your device and password, and progress can be lost if browser data is cleared.</p><h2>Acceptable use</h2><p>Do not copy the game in a way that misleads others or use it unlawfully.</p><h2>Changes and liability</h2><p>The game may change or be removed at any time. To the extent the law allows, we are not liable for losses arising from its use, including lost progress.</p><p>See also the <a href="#privacy">Privacy Policy</a>.</p>']};
 function route(){const h=location.hash.slice(1),pg=$('pg');if(!h){pg.hidden=true;return}
  const v=V[h]||['Page not found','<p class="big">&#127850;</p><p>This cookie crumbled. We could not find that page.</p>'];$('pgc').innerHTML='<h1>'+v[0]+'</h1>'+v[1];pg.hidden=false;pg.scrollTop=0}
 addEventListener('hashchange',route);route();
 try{localStorage.setItem('cr_t','1');localStorage.removeItem('cr_t')}catch(e){$('bt2').textContent='Your browser is blocking storage, so accounts cannot work. Turn off private mode or allow site data, then try again.';$('retry').hidden=false;return}
 const s=store.get('cr_session');
-if(s===USER)setUser(s,((store.get('cr_users')||{})[s]||{}).cookies);else setMode('login');
+if(s===USER)setUser(s);else setMode('login');
 })();
 </script>
 </body>
